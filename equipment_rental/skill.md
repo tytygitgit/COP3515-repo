@@ -1,14 +1,14 @@
 # Skill Name
 
-University Equipment Inventory Report
+University Equipment Rental System
 
 ## Purpose
 
-This skill displays equipment inventory information for the University Equipment Rental System (UERS) by reading equipment records from an external text file.
+This skill manages equipment inventory for the University Equipment Rental System (UERS). The application loads equipment records from an external text file, displays inventory information, allows employees to search for equipment by ID, and allows equipment to be rented during program execution.
 
 ## Project Version
 
-Version 2.0
+Version 3.0
 
 ## Inputs
 
@@ -27,18 +27,57 @@ Example:
 1002,Camera,Photography,true
 1003,Projector,Classroom,false
 
+The program also accepts user commands:
+
+SEARCH
+RENT
+DISPLAY
+EXIT
+
+When SEARCH is selected, the user enters:
+
+- Equipment ID
+
+When RENT is selected, the user enters:
+
+- Equipment ID
+
 ## Processing Steps
 
 1. Display the system title and version number.
 2. Open the equipment.txt file.
-3. Read each record from the file.
+3. Read all equipment records from the file.
 4. Parse each record into individual fields.
-5. Validate that the record contains the required data.
-6. Display valid equipment records in inventory format.
-7. Convert true/false availability values into Yes/No output.
-8. Display an error message for invalid records.
-9. Continue processing remaining records after an invalid record is found.
-10. Terminate normally after all records have been processed.
+5. Validate each equipment record.
+6. Store valid inventory records in a Vector.
+7. Display the inventory using display_inventory().
+8. Allow the employee to enter commands.
+9. Search for equipment using find_equipment().
+10. Display equipment information when a matching ID is found.
+11. Display "Equipment Not Found" when no matching ID exists.
+12. Rent equipment using rent_equipment().
+13. Update equipment availability when a rental is successful.
+14. Prevent equipment from being rented multiple times.
+15. Continue processing commands until EXIT is selected.
+16. Terminate normally.
+
+## Functions
+
+display_inventory()
+
+Displays all equipment currently stored in the inventory vector.
+
+find_equipment()
+
+Searches the inventory for a matching equipment ID and displays the equipment information if found.
+
+rent_equipment()
+
+Searches the inventory for a matching equipment ID. If available, the equipment is marked as rented. If unavailable, an appropriate message is displayed.
+
+get_input()
+
+Prompts the user for input and returns the entered value.
 
 ## Output
 
@@ -46,11 +85,12 @@ The program displays:
 
 - System title
 - Version number
-- Equipment inventory heading
-- Equipment records loaded from the file
-- Availability displayed as Yes or No
-- Error messages for invalid records
-- File open errors when equipment.txt cannot be found
+- Equipment inventory
+- Equipment search results
+- Equipment rental status
+- Updated availability information
+- Error messages
+- File loading errors
 
 ## Constraints
 
@@ -59,20 +99,42 @@ Only the following Rust concepts are used:
 - Cargo
 - Strings
 - File input
-- Operators
-- if statements
+- Vectors (Vec)
+- Functions
+- Loops
+- for loops
 - match statements
+- if statements
+- Tuples
 
 The following features are not used:
 
 - Structs
 - Methods
-- Searching
-- Editing equipment
-- Equipment checkout
-- Data saving
+- Smart pointers
+- Borrowing beyond course coverage
+- External crates
 - Databases
-- Multiple inventory files
+- File saving
+- Reservation queues
+- Multiple users
+
+## Data Storage
+
+Equipment records are stored using a Vector containing tuples.
+
+Each tuple contains:
+
+(
+    Equipment ID,
+    Equipment Name,
+    Category,
+    Availability
+)
+
+Example:
+
+(1001, "Laptop", "Computer", true)
 
 ## Error Handling
 
@@ -80,36 +142,53 @@ The program handles the following conditions:
 
 - Missing equipment.txt file
 - Invalid equipment records
-- Incorrect field counts
+- Invalid field counts
+- Invalid equipment IDs
 - Invalid availability values
+- Equipment not found
+- Attempting to rent unavailable equipment
 
-When an invalid record is encountered, an error message is displayed and processing continues with the next record.
+When invalid data is encountered, an error message is displayed and processing continues when possible.
 
-## Example Output
+## Example Inventory Output
 
 ------------------------------------------------
 University Equipment Rental System
-Version 2.0
+Version 3.0
 ------------------------------------------------
 
 Equipment Inventory
 
-ID:          1001
-Name:        Laptop
-Category:    Computer
-Available:   Yes
+1001    Laptop      Computer      Available
+1002    Camera      Photography   Available
+1003    Projector   Classroom     Not Available
+
+## Example Search Output
+
+Equipment Found
 
 ID:          1002
 Name:        Camera
 Category:    Photography
-Available:   Yes
+Status:      Available
 
-ID:          1003
-Name:        Projector
-Category:    Classroom
-Available:   No
+## Example Rental Output
 
-## Example Error Output
+Rental Successful
+
+Laptop has been rented.
+
+## Example Already Rented Output
+
+Equipment Not Available
+
+Laptop is currently rented.
+
+## Example Equipment Not Found Output
+
+Equipment Not Found
+
+## Example Invalid Record Output
 
 ERROR: Invalid equipment record
 
@@ -120,3 +199,18 @@ ERROR
 Unable to open equipment.txt
 
 Please verify that the file exists.
+
+## Future Enhancements
+
+Future versions of the system may include:
+
+- Returning equipment
+- Adding equipment
+- Editing equipment
+- Deleting equipment
+- Saving rentals to file
+- Database integration
+- User accounts
+- Equipment reservations
+
+These features are outside the scope of Version 3.0.
