@@ -1,38 +1,39 @@
+use std::fs;
 use std::io;
 
-#[derive(Debug)]
-enum ReservationStatus {
-    Reserved,
-    CheckedIn,
-    CheckedOut,
-    Cancelled,
+struct Equipment {
+    id: i32,
+    name: String,
+    category: String,
+    available: bool,
 }
 
-impl std::fmt::Display for ReservationStatus {
-    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-        match self {
-            ReservationStatus::Reserved => {
-                write!(f, "Reserved")
-            }
-            ReservationStatus::CheckedIn => {
-                write!(f, "Checked In")
-            }
-            ReservationStatus::CheckedOut => {
-                write!(f, "Checked Out")
-            }
-            ReservationStatus::Cancelled => {
-                write!(f, "Cancelled")
-            }
+impl Equipment {
+    fn display(&self) {
+        println!("ID: {}", self.id);
+        println!("Name: {}", self.name);
+        println!("Category: {}", self.category);
+        println!("Available: {}", if self.available { "Yes" } else { "No" });
+        println!();
+    }
+
+    fn rent(&mut self) {
+        if self.available {
+            self.available = false;
+            println!("{} rented.", self.name);
+        } else {
+            println!("{} is already rented.", self.name);
         }
     }
-}
 
-struct Reservation {
-    reservation_number: String,
-    guest_name: String,
-    room_number: String,
-    reservation_date: String,
-    status: ReservationStatus,
+    fn return_item(&mut self) {
+        if self.available {
+            println!("{} is already available.", self.name);
+        } else {
+            self.available = true;
+            println!("{} returned.", self.name);
+        }
+    }
 }
 
 fn get_input(prompt: &str) -> String {
@@ -47,128 +48,156 @@ fn get_input(prompt: &str) -> String {
     input.trim().to_string()
 }
 
-fn is_valid_room(room: &str) -> bool {
-    if room.len() < 2 {
-        return false;
-    }
+fn display_inventory(inventory: &Vec<Equipment>) {
+    println!("\nEquipment Inventory\n");
 
-    let floor = room.chars().next().unwrap();
-
-    if floor != 'A' && floor != 'B' && floor != 'C' && floor != 'D' {
-        return false;
-    }
-
-    let room_number = &room[1..];
-
-    match room_number.parse::<u32>() {
-        Ok(num) => num >= 1 && num <= 25,
-        Err(_) => false,
+    for item in inventory {
+        item.display();
     }
 }
 
-fn display_reservation(reservation: &Reservation) {
-    println!("\n----------------------------------------");
-    println!("Seaside Resort & Conference Center");
-    println!("Reservation Summary Version 1.0");
-    println!("----------------------------------------");
-
-    println!("Reservation Number : {}", reservation.reservation_number);
-
-    println!("Guest Name         : {}", reservation.guest_name);
-
-    println!("Room Number        : {}", reservation.room_number);
-
-    println!("Reservation Date   : {}", reservation.reservation_date);
-
-    println!("Current Status     : {}", reservation.status);
-}
-
-fn main() {
-    let reservation_number = get_input("Enter reservation number:");
-
-    let guest_name = get_input("Enter guest name:");
-
-    let room_number;
-
-    loop {
-        let room = get_input("Enter room number (A1-D25):");
-
-        if is_valid_room(&room) {
-            room_number = room;
-            break;
-        } else {
-            println!("ERROR: Invalid room number format.");
+fn find_equipment(inventory: &Vec<Equipment>, search_id: i32) {
+    for item in inventory {
+        if item.id == search_id {
+            println!("\nEquipment Found\n");
+            item.display();
+            return;
         }
     }
 
-    let reservation_date = get_input("Enter reservation date:");
+    println!("\nEquipment Not Found");
+}
 
-    let mut reservation = Reservation {
-        reservation_number,
-        guest_name,
-        room_number,
-        reservation_date,
-        status: ReservationStatus::Reserved,
+fn rent_equipment(inventory: &mut Vec<Equipment>, rental_id: i32) {
+    for item in inventory.iter_mut() {
+        if item.id == rental_id {
+            item.rent();
+            return;
+        }
+    }
+
+    println!("Equipment Not Found");
+}
+
+fn return_equipment(inventory: &mut Vec<Equipment>, return_id: i32) {
+    for item in inventory.iter_mut() {
+        if item.id == return_id {
+            item.return_item();
+            return;
+        }
+    }
+
+    println!("Equipment Not Found");
+}
+
+fn main() {
+    println!("------------------------------------------------");
+    println!("University Equipment Rental System");
+    println!("Version 4.0");
+    println!("------------------------------------------------");
+
+    let file_contents = match fs::read_to_string("equipment.txt") {
+        Ok(contents) => contents,
+
+        Err(_) => {
+            println!("ERROR");
+            println!("Unable to open equipment.txt");
+            println!("Please verify that the file exists.");
+            return;
+        }
     };
 
-    println!("\nReservation created successfully.");
+    let mut inventory: Vec<Equipment> = Vec::new();
+
+    for line in file_contents.lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+
+        let parts: Vec<&str> = line.split(',').collect();
+
+        if parts.len() != 4 {
+            println!("ERROR: Invalid equipment record");
+            continue;
+        }
+
+        let id: i32 = match parts[0].trim().parse() {
+            Ok(id) => id,
+
+            Err(_) => {
+                println!("ERROR: Invalid equipment record");
+                continue;
+            }
+        };
+
+        let available = match parts[3].trim() {
+            "true" => true,
+            "false" => false,
+
+            _ => {
+                println!("ERROR: Invalid equipment record");
+                continue;
+            }
+        };
+
+        let equipment = Equipment {
+            id,
+            name: parts[1].trim().to_string(),
+            category: parts[2].trim().to_string(),
+            available,
+        };
+
+        inventory.push(equipment);
+    }
+
+    display_inventory(&inventory);
 
     loop {
-        println!("\nCurrent Status: {}", reservation.status);
+        println!("Commands:");
+        println!("SEARCH");
+        println!("RENT");
+        println!("RETURN");
+        println!("DISPLAY");
+        println!("EXIT");
 
-        println!("\n===== Reservation Menu =====");
-        println!("1. Check In");
-        println!("2. Cancel Reservation");
-        println!("3. Change Room");
-        println!("4. Display Reservation");
-        println!("5. Exit");
+        let command = get_input("Enter command:").to_uppercase();
 
-        let choice = get_input("Enter choice:");
+        match command.as_str() {
+            "SEARCH" => {
+                let search_id: i32 = get_input("Enter Equipment ID:")
+                    .parse()
+                    .expect("Invalid ID");
 
-        match choice.trim() {
-            "1" => match reservation.status {
-                ReservationStatus::CheckedIn => {
-                    println!("ERROR: Guest is already checked in.");
-                }
-
-                _ => {
-                    reservation.status = ReservationStatus::CheckedIn;
-
-                    println!("Reservation updated successfully.");
-                }
-            },
-
-            "2" => {
-                reservation.status = ReservationStatus::Cancelled;
-
-                println!("Reservation updated successfully.");
+                find_equipment(&inventory, search_id);
             }
 
-            "3" => loop {
-                let room = get_input("Enter new room number (A1-D25):");
+            "RENT" => {
+                let rental_id: i32 = get_input("Enter Equipment ID:")
+                    .parse()
+                    .expect("Invalid ID");
 
-                if is_valid_room(&room) {
-                    reservation.room_number = room;
-
-                    println!("Room updated successfully.");
-
-                    break;
-                } else {
-                    println!("ERROR: Invalid room number format.");
-                }
-            },
-
-            "4" => {
-                display_reservation(&reservation);
+                rent_equipment(&mut inventory, rental_id);
             }
 
-            "5" => {
-                println!("Program ended.");
+            "RETURN" => {
+                let return_id: i32 = get_input("Enter Equipment ID:")
+                    .parse()
+                    .expect("Invalid ID");
+
+                return_equipment(&mut inventory, return_id);
+            }
+
+            "DISPLAY" => {
+                display_inventory(&inventory);
+            }
+
+            "EXIT" => {
+                println!("Program terminated.");
                 break;
             }
 
             _ => {
-                println!("ERROR: Invalid menu option.");
+                println!("Invalid command.");
             }
         }
     }

@@ -1,3 +1,5 @@
 1001,Laptop,Computer,true
-BADID,Camera,Photography,true
-1003,Projector,Classroom,false
+1002,Camera,Photography,true
+1003,Projector,Classroom,true
+1004,Microphone,Audio,true
+1005,Tablet,Mobile,false
